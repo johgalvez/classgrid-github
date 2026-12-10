@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · ClassGrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#0c0f14);--surface:light-dark(#fff,#151922);--line:light-dark(#e6e8ef,#262c38);--ink:light-dark(#1a1f29,#e8ebf1);--mute:light-dark(#5f6878,#98a1b1);--acc:light-dark(#3b5bdb,#7b9bff);--hard:light-dark(#d92d20,#ff6b5e);--ok:light-dark(#067647,#47cd89)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1200px 600px at 10% -10%,light-dark(#e4ebff,#18223d),transparent 60%),radial-gradient(900px 500px at 110% 110%,light-dark(#e9f7f1,#10261f),transparent 60%),var(--bg)}
+.shell{width:min(940px,100%);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(17,24,39,.35)}
+.art{background:#111827;color:#cdd3df;padding:34px;display:flex;flex-direction:column;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;font-size:17px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:22px repeat(7,26px);gap:5px;margin-top:10px;padding:14px;border-radius:14px;background:#0b1220;border:1px solid #1f2a3d}
+.grid span{font-size:11px;color:#7d879a;font-weight:600}
+.grid i{border-radius:6px;background:color-mix(in srgb,var(--c) 26%,#0b1220);border-left:3px solid var(--c)}
+.art h2{color:#fff;font-size:22px;line-height:1.25;margin:auto 0 0;text-wrap:balance}
+.art p{margin:0;font-size:14px;color:#9aa4b6}
+.card{padding:40px 38px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+.muted{color:var(--mute)}
+.gbtn{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 15px/1 inherit;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.gbtn:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.gbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gbtn:disabled{opacity:.55;cursor:progress}
+.msg{min-height:22px;margin:12px 0 0;font-size:14px}
+.msg.err{color:var(--hard)}.msg.ok{color:var(--ok)}
+.foot{margin-top:18px;font-size:12.5px;color:var(--mute)}
+.link{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+@media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.art{display:none}.card{padding:30px 24px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <section class="art" aria-hidden="true">
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#4f7cff"/><rect x="6" y="7" width="8" height="5" rx="1.5" fill="#fff"/><rect x="16" y="7" width="8" height="9" rx="1.5" fill="#fff" opacity=".65"/><rect x="6" y="14" width="8" height="9" rx="1.5" fill="#fff" opacity=".65"/><rect x="16" y="18" width="8" height="5" rx="1.5" fill="#fff"/></svg>ClassGrid</div>
+    <div class="grid" id="art"></div>
+    <h2>Every room, teacher and section — on one grid.</h2>
+    <p>Build the class schedule, check faculty loading and catch conflicts before they reach the classroom.</p>
+  </section>
+  <section class="card">
+    <h1>Welcome to ClassGrid</h1>
+    <p class="muted" style="margin:0">Sign in with your Google account to open the class schedule.</p>
+    <button class="gbtn" id="go" type="button" disabled>
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      <span>Continue with Google</span>
+    </button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="foot">The first account to sign in becomes the owner. Everyone else can view the published schedule until the owner gives them editing rights. <span id="outwrap" hidden>· <button class="link" id="out" type="button">Use a different account</button></span></p>
+  </section>
+</main>
+<script>
+(function(){
+  var blocks=[[0,1,2,'#7b9bff'],[1,0,3,'#5fd4a6'],[2,2,2,'#ff8f86'],[3,1,2,'#7b9bff'],[4,0,2,'#f5b85c'],[0,4,2,'#5fd4a6'],[2,5,2,'#7b9bff'],[3,4,3,'#ff8f86'],[1,4,1,'#f5b85c'],[4,3,3,'#5fd4a6']];
+  document.getElementById('art').innerHTML=['Mon','Tue','Wed','Thu','Fri'].map(function(d){return '<span>'+d+'</span>';}).join('')+
+    blocks.map(function(b){return '<i style="grid-column:'+(b[0]+1)+';grid-row:'+(b[1]+2)+'/span '+b[2]+';--c:'+b[3]+'"></i>';}).join('');
+
+  var CFG=window.CLASSGRID_SUPABASE||{}, go=document.getElementById('go'), msg=document.getElementById('msg');
+  var say=function(t,kind){ msg.textContent=t||''; msg.className='msg'+(kind?' '+kind:''); };
+  var q=new URLSearchParams(location.search);
+  var safe=function(n){ return /^[A-Za-z0-9_-]+\.html(#[A-Za-z0-9_-]*)?$/.test(n||'')&&n!=='index.html'?n:'app.html'; };
+  try{ if(q.get('next')) sessionStorage.setItem('cg-next',safe(q.get('next'))); }catch(e){}
+  var notes={denied:'That Google account isn\'t allowed to use this ClassGrid. Sign in with your school account.',signedout:'You signed out.',expired:'Your session ended. Sign in again.'};
+  if(notes[q.get('m')]) say(notes[q.get('m')],q.get('m')==='denied'?'err':'');
+  var oauthErr=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
+  if(oauthErr) say('Google sign-in did not finish: '+oauthErr,'err');
+
+  if(!window.supabase||!window.supabase.createClient){ say('The Supabase library did not load. Check your connection and reload.','err'); return; }
+  if(!CFG.url||!CFG.anonKey||/YOUR-/.test(CFG.url+CFG.anonKey)){ say('Supabase isn\'t set up yet: add your project URL and anon key to supabase-config.js (see README).','err'); return; }
+
+  var sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{storageKey:'classgrid-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+
+  go.onclick=async function(){
+    go.disabled=true; say('Opening Google…');
+    var r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('index.html',location.href).href,queryParams:{prompt:'select_account'}}});
+    if(r.error){ go.disabled=false; say('Could not start Google sign-in: '+r.error.message,'err'); }
+  };
+  document.getElementById('out').onclick=async function(){ await sb.auth.signOut(); location.replace('index.html'); };
+
+  (async function(){
+    var s=await sb.auth.getSession(), session=s.data&&s.data.session;
+    if(q.get('code')) history.replaceState(null,'',location.pathname);
+    if(!session){ go.disabled=false; return; }
+    say('Signing you in as '+session.user.email+'…','ok');
+    var j=await sb.rpc('cg_join');
+    if(j.error){ say('You\'re signed in, but the database isn\'t ready: '+j.error.message+'. Run supabase/schema.sql in the Supabase SQL editor.','err'); document.getElementById('outwrap').hidden=false; return; }
+    if(j.data==='denied'){ await sb.auth.signOut(); go.disabled=false; say(notes.denied,'err'); return; }
+    var stored=false; try{ stored=!!localStorage.getItem('classgrid-auth'); }catch(e){}
+    if(!stored){ say('Your browser blocked saving the sign-in (site data is off or this is a private window). Allow site data for this page and try again.','err'); document.getElementById('outwrap').hidden=false; return; }
+    var next='app.html'; try{ next=safe(sessionStorage.getItem('cg-next')); sessionStorage.removeItem('cg-next'); }catch(e){}
+    location.replace(next);
+  })().catch(function(e){ go.disabled=false; say('Sign-in failed: '+((e&&e.message)||e),'err'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Members · ClassGrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#0c0f14);--surface:light-dark(#fff,#151922);--panel:light-dark(#f8f9fc,#1a1f2a);--line:light-dark(#e6e8ef,#262c38);--ink:light-dark(#1a1f29,#e8ebf1);--mute:light-dark(#5f6878,#98a1b1);--acc:light-dark(#3b5bdb,#7b9bff);--acc-bg:light-dark(#edf1ff,#1e2846);--hard:light-dark(#d92d20,#ff6b5e);--ok:light-dark(#067647,#47cd89)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;letter-spacing:-.01em}
+main{max-width:980px;margin:0 auto;padding:22px 24px 40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(17,24,39,.04)}
+.muted{color:var(--mute)}.grow{flex:1}
+a.btn,.btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 14px;min-height:36px;font:600 13.5px/1 inherit;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--panel)}.btn.warn{color:var(--hard)}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-height:34px;font:inherit}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--acc-bg);color:var(--acc)}
+.note{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--acc-bg);font-size:13.5px}
+#msg{min-height:20px;margin:10px 0 0}
+#msg.err{color:var(--hard)}#msg.ok{color:var(--ok)}
+@media(max-width:640px){header,main{padding-left:14px;padding-right:14px}td,th{padding:7px 6px}}
+</style>
+</head>
+<body>
+<header><h1>ClassGrid members</h1><span class="grow"></span><a class="btn" href="app.html">Back to ClassGrid</a></header>
+<main>
+  <p class="note"><b>Owner</b> — everything, including ClassGrid roles. <b>Editor</b> — can change the schedule and data (deans, department heads, the registrar). <b>Viewer</b> — sees what ClassGrid shows their role and can send availability requests (teachers, students). Inside ClassGrid, the owner still sets each person's scope (dean of CCS, head of BSIT, teacher J. Galvez…) under Settings → Users and roles.</p>
+  <div class="card"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:16px">People who have signed in</h2><span class="grow"></span><span class="muted" id="count"></span></div>
+  <div id="list"><p class="muted">Loading…</p></div><p id="msg" role="status" aria-live="polite"></p></div>
+</main>
+<script>
+(async function(){
+  var CFG=window.CLASSGRID_SUPABASE||{}, $=function(s){return document.querySelector(s);};
+  var say=function(t,k){ $('#msg').textContent=t||''; $('#msg').className=k||''; };
+  var esc=function(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+  if(!window.supabase||!CFG.url||/YOUR-/.test(CFG.url+CFG.anonKey)){ $('#list').innerHTML='<p class="muted">Supabase isn\'t set up yet — see README.</p>'; return; }
+  var sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{storageKey:'classgrid-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
+  var s=await sb.auth.getSession(), session=s.data&&s.data.session;
+  if(!session){ location.replace('index.html?next=members.html'); return; }
+  var me=await sb.rpc('cg_join');
+  if(me.error){ $('#list').innerHTML='<p class="muted">The database isn\'t ready: '+esc(me.error.message)+'</p>'; return; }
+  var owner=me.data==='owner';
+  async function load(){
+    var r=await sb.from('cg_members').select('user_id,email,name,role,created_at').order('created_at');
+    if(r.error){ $('#list').innerHTML='<p class="muted">'+esc(r.error.message)+'</p>'; return; }
+    $('#count').textContent=r.data.length+' member'+(r.data.length===1?'':'s');
+    $('#list').innerHTML='<table><thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Joined</th><th></th></tr></thead><tbody>'+r.data.map(function(m){
+      var mine=m.user_id===session.user.id;
+      var sel=owner&&!mine?'<select data-u="'+esc(m.user_id)+'" aria-label="Access for '+esc(m.name||m.email)+'">'+['viewer','editor','owner'].map(function(x){return '<option value="'+x+'"'+(x===m.role?' selected':'')+'>'+x[0].toUpperCase()+x.slice(1)+'</option>';}).join('')+'</select>':'<span class="tag">'+esc(m.role)+'</span>'+(mine?' <span class="muted">you</span>':'');
+      return '<tr><td><b>'+esc(m.name||'—')+'</b></td><td>'+esc(m.email)+'</td><td>'+sel+'</td><td class="muted">'+new Date(m.created_at).toLocaleDateString()+'</td><td>'+(owner&&!mine?'<button class="btn warn" data-rm="'+esc(m.user_id)+'">Remove</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table>'+(owner?'':'<p class="muted">Only the owner can change access.</p>');
+    document.querySelectorAll('[data-u]').forEach(function(el){ el.onchange=async function(){
+      if(el.value==='owner'&&!confirm('Make this person an owner too? Owners can change everyone\'s access.')){ load(); return; }
+      var u=await sb.from('cg_members').update({role:el.value}).eq('user_id',el.dataset.u);
+      if(u.error) say('Not saved: '+u.error.message,'err'); else say('Saved. They get the new access the next time they open ClassGrid.','ok'); }; });
+    document.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick=async function(){
+      if(!confirm('Remove this member? They can sign in again later and will rejoin as a viewer.')) return;
+      var d=await sb.from('cg_members').delete().eq('user_id',b.dataset.rm);
+      if(d.error) say('Not removed: '+d.error.message,'err'); else { say('Removed.','ok'); load(); } }; });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
