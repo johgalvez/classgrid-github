@@ -8,6 +8,6 @@
 //
 // This key is meant to be public: the rules in supabase/schema.sql decide who can read and change data.
 window.CLASSGRID_SUPABASE = {
-  url: 'https://YOUR-PROJECT-REF.supabase.co',
-  anonKey: 'YOUR-ANON-OR-PUBLISHABLE-KEY'
+  url: 'https://dtzkqaenuevjanxaysxi.supabase.co',
+  anonKey: 'sb_publishable_dQ7qllPN5uxB3Jhn0FO9PQ_eTty7oqX'
 };
